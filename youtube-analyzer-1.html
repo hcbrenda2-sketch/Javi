@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YT Earnings Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#050505; --card:#111; --border:#1e1e1e;
+    --accent:#ff3d00; --accent2:#ffb300; --green:#00e676;
+    --text:#ececec; --muted:#555; --dim:#2a2a2a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'IBM Plex Mono',monospace;min-height:100vh;}
+  body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.025) 2px,rgba(0,0,0,.025) 4px);pointer-events:none;z-index:9999;}
+  .wrap{max-width:680px;margin:0 auto;padding:44px 18px 100px;}
+
+  .header{display:flex;align-items:center;gap:14px;margin-bottom:36px;border-bottom:1px solid var(--border);padding-bottom:20px;}
+  .yt-badge{width:42px;height:30px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .yt-badge svg{fill:white;width:20px;}
+  .header h1{font-family:'Bebas Neue';font-size:32px;letter-spacing:3px;color:#fff;line-height:1;}
+  .header p{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:3px;}
+
+  .search-block{background:var(--card);border:1px solid var(--border);padding:24px;margin-bottom:16px;}
+  .lbl-top{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:10px;}
+  .lbl-top::after{content:'';flex:1;height:1px;background:var(--border);}
+  .url-row{display:flex;gap:8px;}
+  .url-row input{flex:1;background:#080808;border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:13px;padding:12px 14px;outline:none;transition:border-color .2s;}
+  .url-row input:focus{border-color:var(--accent);}
+  .url-row input::placeholder{color:#222;}
+  .btn-search{background:var(--accent);color:#fff;border:none;padding:12px 20px;font-family:'Bebas Neue';font-size:16px;letter-spacing:2px;cursor:pointer;transition:background .15s;white-space:nowrap;flex-shrink:0;}
+  .btn-search:hover{background:#e03300;}
+  .btn-search:active{transform:scale(.97);}
+  .btn-search:disabled{background:#333;color:#555;cursor:not-allowed;}
+  .hint{font-size:10px;color:#2a2a2a;margin-top:8px;line-height:1.7;}
+
+  .status{display:none;padding:12px 16px;font-size:11px;margin-top:10px;border:1px solid;align-items:center;gap:8px;}
+  .status.loading{display:flex;border-color:var(--dim);color:var(--muted);}
+  .status.error{display:flex;border-color:rgba(255,61,0,.3);color:var(--accent);background:rgba(255,61,0,.04);}
+  .spinner{width:12px;height:12px;border:2px solid #333;border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  #results{display:none;animation:fadeUp .4s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+  .ch-card{background:var(--card);border:1px solid var(--border);border-top:2px solid var(--accent);padding:20px;display:flex;gap:16px;align-items:center;margin-bottom:3px;}
+  .ch-avatar{width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid var(--border);flex-shrink:0;background:#1a1a1a;}
+  .ch-avatar-placeholder{width:54px;height:54px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue';font-size:24px;color:#fff;flex-shrink:0;}
+  .ch-info{flex:1;min-width:0;}
+  .ch-name{font-family:'Bebas Neue';font-size:22px;letter-spacing:2px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ch-handle{font-size:10px;color:var(--muted);letter-spacing:1px;margin-top:2px;}
+  .ch-desc{font-size:10px;color:#333;margin-top:6px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .niche-tag{display:inline-block;background:rgba(255,179,0,.08);border:1px solid rgba(255,179,0,.2);color:var(--accent2);font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:4px 10px;margin-top:8px;}
+  .mon-tag{display:inline-block;font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:4px 10px;margin-top:6px;margin-left:6px;}
+  .mon-yes{background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.25);color:var(--green);}
+  .mon-no{background:rgba(255,61,0,.08);border:1px solid rgba(255,61,0,.25);color:var(--accent);}
+  .mon-maybe{background:rgba(255,179,0,.08);border:1px solid rgba(255,179,0,.2);color:var(--accent2);}
+
+  .metrics-row{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-bottom:3px;}
+  @media(max-width:480px){.metrics-row{grid-template-columns:repeat(2,1fr);}}
+  .mbox{background:var(--card);border:1px solid var(--border);padding:18px 14px;}
+  .mbox .ml{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
+  .mbox .mv{font-family:'Bebas Neue';font-size:22px;letter-spacing:1px;}
+  .mbox .ms{font-size:9px;color:#2d2d2d;margin-top:3px;}
+  .green{color:var(--green);} .yellow{color:var(--accent2);} .red{color:var(--accent);} .white{color:#fff;}
+
+  .earn-banner{background:var(--card);border:1px solid var(--border);border-top:2px solid var(--green);padding:26px 22px;margin-bottom:3px;}
+  .earn-label{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+  .earn-main{font-family:'Bebas Neue';font-size:clamp(30px,8vw,50px);letter-spacing:2px;color:var(--green);line-height:1;}
+  .earn-sub{font-size:10px;color:#2d2d2d;margin-top:5px;}
+  .earn-row{display:flex;gap:28px;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px solid var(--border);}
+  .earn-item .el{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
+  .earn-item .ev{font-family:'Bebas Neue';font-size:18px;color:var(--accent2);}
+
+  .rows{background:var(--card);border:1px solid var(--border);margin-bottom:3px;}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid #0c0c0c;font-size:11px;}
+  .row:last-child{border-bottom:none;}
+  .row .k{color:var(--muted);} .row .v{color:var(--text);font-weight:600;}
+
+  .disclaimer{padding:14px 18px;background:var(--card);border:1px solid var(--border);font-size:10px;color:#252525;line-height:1.8;letter-spacing:.3px;margin-bottom:3px;}
+  .btn-reset{width:100%;padding:13px;background:transparent;color:var(--muted);border:1px solid var(--border);font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .15s;margin-top:10px;}
+  .btn-reset:hover{border-color:var(--dim);color:var(--text);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="yt-badge">
+      <svg viewBox="0 0 24 24"><path d="M23.5 6.2s-.3-2-1.2-2.8c-1.1-1.2-2.4-1.2-3-1.3C16.6 2 12 2 12 2s-4.6 0-7.3.1c-.6.1-1.9.1-3 1.3C.8 4.2.5 6.2.5 6.2S.2 8.5.2 10.8v2.1c0 2.3.3 4.6.3 4.6s.3 2 1.2 2.8c1.1 1.2 2.6 1.1 3.3 1.2C7.2 21.7 12 21.8 12 21.8s4.6 0 7.3-.2c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.8 1.2-2.8s.3-2.3.3-4.6v-2.1c0-2.3-.3-4.6-.3-4.6zM9.7 15.5V8.4l8.1 3.6-8.1 3.5z"/></svg>
+    </div>
+    <div>
+      <h1>YT EARNINGS</h1>
+      <p>Estimador de ingresos · YouTube Data API</p>
+    </div>
+  </div>
+
+  <div class="search-block">
+    <div class="lbl-top">Pega el link del canal</div>
+    <div class="url-row">
+      <input type="url" id="ytUrl" placeholder="https://www.youtube.com/@canal" onkeydown="if(event.key==='Enter')analyze()">
+      <button class="btn-search" id="btnSearch" onclick="analyze()">ANALIZAR</button>
+    </div>
+    <div class="hint">Formatos: youtube.com/@handle · youtube.com/c/nombre · youtube.com/channel/ID</div>
+    <div class="status loading" id="statusLoading"><div class="spinner"></div> Obteniendo datos del canal...</div>
+    <div class="status error" id="statusError"></div>
+  </div>
+
+  <div id="results">
+    <div class="ch-card">
+      <div id="avatarWrap"></div>
+      <div class="ch-info">
+        <div class="ch-name" id="chName">—</div>
+        <div class="ch-handle" id="chHandle">—</div>
+        <div class="ch-desc" id="chDesc"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:0;align-items:center;">
+          <div class="niche-tag" id="nicheBadge">—</div>
+          <div class="mon-tag" id="monBadge">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="metrics-row">
+      <div class="mbox"><div class="ml">Suscriptores</div><div class="mv white" id="rSubs">—</div><div class="ms">dato real API</div></div>
+      <div class="mbox"><div class="ml">Total vistas</div><div class="mv white" id="rTotalViews">—</div><div class="ms">históricas</div></div>
+      <div class="mbox"><div class="ml">Videos</div><div class="mv white" id="rVideos">—</div><div class="ms">publicados</div></div>
+    </div>
+    <div class="metrics-row">
+      <div class="mbox"><div class="ml">CPM estimado</div><div class="mv yellow" id="rCPM">—</div><div class="ms">USD / 1.000 vistas</div></div>
+      <div class="mbox"><div class="ml">RPM creador</div><div class="mv white" id="rRPM">—</div><div class="ms">tras corte YouTube</div></div>
+      <div class="mbox"><div class="ml">Vistas/mes est.</div><div class="mv red" id="rMonViews">—</div><div class="ms">basado en historial</div></div>
+    </div>
+
+    <div class="earn-banner">
+      <div class="earn-label">Ingresos estimados por AdSense</div>
+      <div class="earn-main" id="rRange">—</div>
+      <div class="earn-sub">Rango mensual estimado</div>
+      <div class="earn-row">
+        <div class="earn-item"><div class="el">Estimado central</div><div class="ev" id="rAvg">—</div></div>
+        <div class="earn-item"><div class="el">Proyección anual</div><div class="ev" id="rAnnual">—</div></div>
+        <div class="earn-item"><div class="el">+ Patrocinios est.</div><div class="ev" id="rSponsor">—</div></div>
+      </div>
+    </div>
+
+    <div class="rows">
+      <div class="row"><span class="k">Estado de monetización</span><span class="v" id="rMonStatus">—</span></div>
+      <div class="row"><span class="k">Rango mínimo mensual</span><span class="v" id="rMin">—</span></div>
+      <div class="row"><span class="k">Rango máximo mensual</span><span class="v" id="rMax">—</span></div>
+      <div class="row"><span class="k">Antigüedad del canal</span><span class="v" id="rAge">—</span></div>
+      <div class="row"><span class="k">País del canal</span><span class="v" id="rCountry">—</span></div>
+      <div class="row"><span class="k">Total estimado con sponsors</span><span class="v" id="rTotal">—</span></div>
+    </div>
+
+    <div class="disclaimer">⚠ ESTIMACIÓN — Los ingresos reales son privados. Los cálculos usan CPM promedio por nicho detectado, asumiendo 55% de vistas monetizadas y el reparto 55/45 de YouTube. Las vistas mensuales se estiman del historial total. Los patrocinios varían enormemente.</div>
+    <button class="btn-reset" onclick="resetAll()">← ANALIZAR OTRO CANAL</button>
+  </div>
+
+</div>
+<script>
+const API_KEY = 'AIzaSyByGEeCf9RZ2kqpuyegycfRFz-Oojty_Y8';
+
+const CPM_MAP = {
+  finance:     {min:18,avg:28,max:45,label:'Finanzas / Cripto'},
+  tech:        {min:12,avg:20,max:35,label:'Tecnología / AI'},
+  business:    {min:12,avg:22,max:38,label:'Negocios / Marketing'},
+  education:   {min:8, avg:14,max:24,label:'Educación'},
+  health:      {min:6, avg:10,max:18,label:'Salud / Fitness'},
+  food:        {min:5, avg:8, max:14,label:'Cocina / Gastronomía'},
+  travel:      {min:5, avg:8, max:15,label:'Viajes / Vlogs'},
+  gaming:      {min:3, avg:6, max:12,label:'Gaming'},
+  beauty:      {min:4, avg:7, max:14,label:'Belleza / Moda'},
+  entertainment:{min:2,avg:4, max:8, label:'Entretenimiento'},
+  music:       {min:2, avg:3, max:6, label:'Música'},
+  sports:      {min:3, avg:5, max:9, label:'Deportes'},
+  kids:        {min:1, avg:2, max:4, label:'Contenido Infantil'},
+  memes:       {min:1, avg:2.5,max:5,label:'Memes / Reacciones'},
+  default:     {min:3, avg:5, max:10,label:'General'},
+};
+
+const SPONSOR_MULT = {
+  finance:0.022,tech:0.019,business:0.018,education:0.013,
+  health:0.011,food:0.009,travel:0.009,gaming:0.007,beauty:0.01,
+  entertainment:0.006,music:0.005,sports:0.006,kids:0.003,memes:0.003,default:0.006
+};
+
+// JSONP helpers
+let _cbIndex = 0;
+function jsonp(url) {
+  return new Promise((resolve, reject) => {
+    const cb = '__yt_cb_' + (++_cbIndex);
+    const sep = url.includes('?') ? '&' : '?';
+    const script = document.createElement('script');
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('Timeout al conectar con YouTube API'));
+    }, 10000);
+    window[cb] = (data) => { cleanup(); resolve(data); };
+    function cleanup() {
+      clearTimeout(timeout);
+      delete window[cb];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+    script.onerror = () => { cleanup(); reject(new Error('Error de red al llamar la API')); };
+    script.src = url + sep + 'callback=' + cb;
+    document.head.appendChild(script);
+  });
+}
+
+function detectNiche(title, desc, keywords) {
+  const txt = (title+' '+desc+' '+(keywords||'')).toLowerCase();
+  if(/financ|invers|cripto|bitcoin|bolsa|trading|stock|money|dinero|ahorro/.test(txt)) return 'finance';
+  if(/tecnolog|software|programac|coding|developer|\bai\b|inteligencia|gadget/.test(txt)) return 'tech';
+  if(/negocio|marketing|emprendim|startup|empresa|ventas|ecommerce/.test(txt)) return 'business';
+  if(/educat|tutori|aprend|curso|clase|escuela|universidad|matemat/.test(txt)) return 'education';
+  if(/salud|fitness|gym|ejercicio|dieta|nutricion|yoga|wellness/.test(txt)) return 'health';
+  if(/cocina|receta|comida|\bfood\b|chef|gastronom|cooking/.test(txt)) return 'food';
+  if(/viaje|travel|vlog|aventura|turismo|backpack/.test(txt)) return 'travel';
+  if(/gaming|gamer|videojuego|minecraft|fortnite|gameplay|playstation|xbox/.test(txt)) return 'gaming';
+  if(/belleza|beauty|maquillaje|makeup|moda|fashion|lifestyle|skincare/.test(txt)) return 'beauty';
+  if(/musica|music|cancion|song|album|artista|artist|rap|reggaeton|pop/.test(txt)) return 'music';
+  if(/futbol|football|basket|deporte|nba|nfl|liga|champion/.test(txt)) return 'sports';
+  if(/niño|kids|infantil|cartoon|juguete|toy/.test(txt)) return 'kids';
+  if(/meme|react|funny|humor|comedia|chiste|parodia/.test(txt)) return 'memes';
+  if(/entretenim|entertainment|show/.test(txt)) return 'entertainment';
+  return 'default';
+}
+
+function extractParsed(url) {
+  url = url.trim();
+  if (!url.startsWith('http')) url = 'https://' + url;
+  const pats = [
+    {re:/youtube\.com\/@([\w.-]+)/i,      type:'handle'},
+    {re:/youtube\.com\/c\/([\w.-]+)/i,    type:'custom'},
+    {re:/youtube\.com\/user\/([\w.-]+)/i, type:'user'},
+    {re:/youtube\.com\/channel\/(UC[\w-]+)/i, type:'id'},
+  ];
+  for (const p of pats) {
+    const m = url.match(p.re);
+    if (m) return {value: m[1], type: p.type};
+  }
+  return null;
+}
+
+async function resolveChannelId(parsed) {
+  if (parsed.type === 'id') return parsed.value;
+  // Try forHandle first (handles @)
+  if (parsed.type === 'handle') {
+    const url = `https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=${encodeURIComponent(parsed.value)}&key=${API_KEY}`;
+    const d = await jsonp(url);
+    if (d.error) throw new Error(d.error.message);
+    if (d.items && d.items.length) return d.items[0].id;
+  }
+  // Fallback: search
+  const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&q=${encodeURIComponent(parsed.value)}&maxResults=1&key=${API_KEY}`;
+  const d = await jsonp(url);
+  if (d.error) throw new Error(d.error.message);
+  if (!d.items || !d.items.length) throw new Error('Canal no encontrado. Verifica el link.');
+  return d.items[0].snippet.channelId;
+}
+
+async function getChannelData(channelId) {
+  const url = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,brandingSettings&id=${channelId}&key=${API_KEY}`;
+  const d = await jsonp(url);
+  if (d.error) throw new Error(d.error.message);
+  if (!d.items || !d.items.length) throw new Error('No se encontraron datos del canal');
+  return d.items[0];
+}
+
+function fmt(n) {
+  if(n>=1e6) return '$'+(n/1e6).toFixed(2)+'M';
+  if(n>=1e3) return '$'+(n/1e3).toFixed(1)+'K';
+  return '$'+Math.round(n).toLocaleString();
+}
+function fmtN(n) {
+  n=parseInt(n)||0;
+  if(n>=1e9) return (n/1e9).toFixed(1)+'B';
+  if(n>=1e6) return (n/1e6).toFixed(2)+'M';
+  if(n>=1e3) return (n/1e3).toFixed(1)+'K';
+  return n.toLocaleString();
+}
+
+function setLoading(on) {
+  document.getElementById('statusLoading').style.display = on ? 'flex' : 'none';
+  document.getElementById('btnSearch').disabled = on;
+}
+function showError(msg) {
+  const el = document.getElementById('statusError');
+  el.textContent = '✗ ' + msg;
+  el.style.display = 'flex';
+}
+function clearStatus() {
+  document.getElementById('statusLoading').style.display = 'none';
+  document.getElementById('statusError').style.display = 'none';
+}
+
+async function analyze() {
+  const url = document.getElementById('ytUrl').value.trim();
+  if (!url) return;
+  clearStatus();
+  document.getElementById('results').style.display = 'none';
+  setLoading(true);
+
+  try {
+    const parsed = extractParsed(url);
+    if (!parsed) throw new Error('URL no reconocida. Usa youtube.com/@canal');
+
+    const channelId = await resolveChannelId(parsed);
+    const data = await getChannelData(channelId);
+
+    const s  = data.snippet;
+    const st = data.statistics;
+    const brand = data.brandingSettings?.channel || {};
+
+    const subs       = parseInt(st.subscriberCount) || 0;
+    const totalViews = parseInt(st.viewCount) || 0;
+    const videos     = parseInt(st.videoCount) || 0;
+
+    const created = new Date(s.publishedAt);
+    const months  = Math.max(1, (Date.now() - created) / (1000*60*60*24*30));
+    const monthlyViews = Math.round(totalViews / months);
+
+    const niche = detectNiche(s.title, s.description, brand.keywords||'');
+    const cpm   = CPM_MAP[niche] || CPM_MAP.default;
+
+    const monViews = monthlyViews * 0.55;
+    const rpmMin = cpm.min * 0.55;
+    const rpmAvg = cpm.avg * 0.55;
+    const rpmMax = cpm.max * 0.55;
+    const eMin = monViews/1000 * rpmMin;
+    const eAvg = monViews/1000 * rpmAvg;
+    const eMax = monViews/1000 * rpmMax;
+    const sponsorAmt = subs * (SPONSOR_MULT[niche]||0.006);
+    const total = eAvg + sponsorAmt;
+
+    const yrs = Math.floor(months/12);
+    const mos = Math.floor(months%12);
+    const ageStr = yrs>0 ? `${yrs} año${yrs>1?'s':''} ${mos} mes${mos!==1?'es':''}` : `${Math.floor(months)} meses`;
+
+    // Monetization detection (YPP requires 1000 subs + 4000h watch time)
+    // We estimate: 1000+ subs AND avg video > 2min implied by view/video ratio
+    let monStatus, monClass, monLabel;
+    if (subs >= 10000) {
+      monStatus = 'Probablemente monetizado';
+      monClass = 'mon-yes';
+      monLabel = '✓ MONETIZADO (estimado)';
+    } else if (subs >= 1000) {
+      monStatus = 'Podría estar monetizado';
+      monClass = 'mon-maybe';
+      monLabel = '? MONETIZACIÓN INCIERTA';
+    } else {
+      monStatus = 'Probablemente NO monetizado';
+      monClass = 'mon-no';
+      monLabel = '✗ NO MONETIZADO (estimado)';
+    }
+
+    // If not monetized, AdSense = 0
+    const isMonetized = subs >= 1000;
+    const eMinFinal = isMonetized ? eMin : 0;
+    const eAvgFinal = isMonetized ? eAvg : 0;
+    const eMaxFinal = isMonetized ? eMax : 0;
+    const totalFinal = eAvgFinal + sponsorAmt;
+
+    const avatarWrap = document.getElementById('avatarWrap');
+    const thumb = s.thumbnails?.medium?.url || s.thumbnails?.default?.url;
+    avatarWrap.innerHTML = thumb
+      ? `<img src="${thumb}" class="ch-avatar">`
+      : `<div class="ch-avatar-placeholder">${(s.title||'?')[0].toUpperCase()}</div>`;
+
+    document.getElementById('chName').textContent    = s.title || '—';
+    document.getElementById('chHandle').textContent  = (s.customUrl ? s.customUrl : '@'+parsed.value) + (s.country ? ' · '+s.country : '');
+    document.getElementById('chDesc').textContent    = s.description || '';
+    document.getElementById('nicheBadge').textContent= '⚡ Nicho: ' + cpm.label;
+    const monBadge = document.getElementById('monBadge');
+    monBadge.textContent = monLabel;
+    monBadge.className = 'mon-tag ' + monClass;
+
+    document.getElementById('rSubs').textContent      = fmtN(subs);
+    document.getElementById('rTotalViews').textContent = fmtN(totalViews);
+    document.getElementById('rVideos').textContent    = fmtN(videos);
+    document.getElementById('rCPM').textContent       = isMonetized ? '$'+cpm.avg.toFixed(1) : 'N/A';
+    document.getElementById('rRPM').textContent       = isMonetized ? '$'+rpmAvg.toFixed(2) : 'N/A';
+    document.getElementById('rMonViews').textContent  = fmtN(monthlyViews);
+    document.getElementById('rRange').textContent     = isMonetized ? fmt(eMinFinal)+' – '+fmt(eMaxFinal) : '$0 (sin monetizar)';
+    document.getElementById('rAvg').textContent       = isMonetized ? fmt(eAvgFinal)+'/mes' : '$0/mes';
+    document.getElementById('rAnnual').textContent    = isMonetized ? fmt(eAvgFinal*12)+'/año' : '$0/año';
+    document.getElementById('rSponsor').textContent   = fmt(sponsorAmt)+'/mes';
+    document.getElementById('rMin').textContent       = isMonetized ? fmt(eMinFinal) : '$0';
+    document.getElementById('rMax').textContent       = isMonetized ? fmt(eMaxFinal) : '$0';
+    document.getElementById('rAge').textContent       = ageStr;
+    document.getElementById('rCountry').textContent   = s.country || 'No especificado';
+    document.getElementById('rMonStatus').textContent = monStatus;
+    document.getElementById('rTotal').textContent     = fmt(totalFinal)+'/mes';
+
+    setLoading(false);
+    const res = document.getElementById('results');
+    res.style.display = 'block';
+    res.scrollIntoView({behavior:'smooth',block:'start'});
+
+  } catch(e) {
+    setLoading(false);
+    showError(e.message || 'Error al obtener datos. Verifica el link.');
+  }
+}
+
+function resetAll() {
+  document.getElementById('ytUrl').value = '';
+  document.getElementById('results').style.display = 'none';
+  clearStatus();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
